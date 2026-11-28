@@ -47,7 +47,7 @@ const slim = {
     const v = S.view(g, now), i = g.seasons.findIndex(s => s.season === v.season);
     const { hubTitle, ...rest } = g;
     const keep = ({ season, name, start, end, endEstimate, note, events }) => ({ season, name, start, end, endEstimate, note, events });
-    return { ...rest, typicalDays: S.typicalDays(g), seasons: g.seasons.slice(Math.max(0, i - 1), i + 2).map(keep) };
+    return { ...rest, typicalDays: S.typicalDays(g, now), seasons: g.seasons.slice(Math.max(0, i - 1), i + 2).map(keep) };
   }),
 };
 writeFileSync("dist/seasons.js", `window.SEASON_DATA = ${JSON.stringify(slim)};\n`);

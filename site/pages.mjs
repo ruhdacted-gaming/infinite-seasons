@@ -9,10 +9,16 @@ export function init(seasons) { S = seasons; }
 
 const esc = s => S.esc(s);
 
-// A date the reader's browser re-renders in their own zone (live.js). Calendar-only dates stay as-is.
-function when(s) {
-  return s ? `<time datetime="${esc(s)}"${S.isDateOnly(s) ? "" : " data-local"}>${S.fmtDay(s)}</time>` : "";
+// A date the reader's browser re-renders in their own zone (live.js). Calendar-only dates stay as-is,
+// and so do the dates of a game that runs its seasons region by region (g.regional).
+function when(s, g) {
+  return s ? `<time datetime="${esc(s)}"${S.isDateOnly(s) || g && g.regional ? "" : " data-local"}>${S.fmtDay(s, g)}</time>` : "";
 }
+
+// For a game that runs its seasons region by region: which region the dates and countdowns are for.
+const inRegion = g => g.regional ? ` in the ${esc(g.regional)}` : "";
+const regionNote = g => g.regional
+  ? `<p class="region-note">${esc(g.game)} seasons start and end region by region. Dates and countdowns here are for the ${esc(g.regional)}.</p>` : "";
 
 const seasonPath = (g, s) => `/${g.id}/season-${s.season}`;
 const seasonLabel = (g, s) => `${g.prefix} ${s.season}`;
@@ -22,14 +28,15 @@ const days = n => `${n} day${n === 1 ? "" : "s"}`;
 function endPhrase(g, v) {
   const end = S.endOf(v);
   if (!end) return "No end date has been announced.";
-  if (!end.est) return `It ${end.t < Date.now() ? "ended" : "ends"} on ${when(v.end)}.`;
-  const date = `<em>~${S.fmtDate.format(end.t)}</em>`;
+  // live.js flips the verb when the end passes, so the sentence never disagrees with the card between builds.
+  if (!end.est) return `It <span data-ends="${esc(v.end)}">${S.ended(v, Date.now()) ? "ended" : "ends"}</span> on ${when(v.end, g)}.`;
+  const date = `<em>~${S.fmtT(end.t, g)}</em>`;
   if (v.endEstimate) return `${cap(g.publisher)} hasn't announced an end date. Our estimate is ${date}: ${esc(v.note || "")}`;
   return `${cap(g.publisher)} hasn't announced an end date. ${estimateBasis(g, v)}, so we estimate it ends around ${date}.`;
 }
 
 function estimateBasis(g, v) {
-  const finished = (g.seasons || []).filter(s => S.lengthDays(s) != null).length;
+  const finished = (g.seasons || []).filter(s => S.finishedDays(s, Date.now()) != null).length;
   return finished >= 3
     ? `Recent seasons have lasted ${days(v.typicalDays)} (the median of the last ${Math.min(6, finished)} finished seasons)`
     : `Seasons usually last about ${days(v.typicalDays)}`;
@@ -91,7 +98,7 @@ function footer(data, game) {
   const games = game ? [game] : data.games;
   const links = games.filter(g => g.link).map(g =>
     `<a href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.tag)} (${esc(S.hostOf(g.link))})</a>`).join(" · ");
-  const seasonsNote = `<p>How end dates work: if the developer has announced an end date, that date is shown. If not, we show an estimate marked <em>~</em> in orange: either a date reported but not yet confirmed (for example from in-game data), or the start date plus the median length of that game's recent seasons. Estimates are never official. Dates are shown in your local time zone.</p>`;
+  const seasonsNote = `<p>How end dates work: if the developer has announced an end date, that date is shown. If not, we show an estimate marked <em>~</em> in orange: either a date reported but not yet confirmed (for example from in-game data), or the start date plus the median length of that game's recent seasons. Estimates are never official. Dates are shown in your local time zone${!game || game.regional ? `, except for games whose seasons start region by region: those show the announced calendar date` : ""}.</p>`;
   const roadmapNote = `<p>How roadmap dates work: a date is shown only when the developer has announced it. When the roadmap only names a time of year, such as "Winter", we show that marked <em>~</em> in orange and never turn it into a date. Dates are shown in your local time zone.</p>`;
   const notes = (!game || !game.milestones ? seasonsNote : "") + (!game || game.milestones ? roadmapNote : "");
   return `<footer class="site-footer">
@@ -106,9 +113,10 @@ function footer(data, game) {
 
 // Cards are pre-rendered for crawlers and re-rendered live by live.js.
 // `milestone` pins a roadmap game's card to one milestone; otherwise it shows the next one.
-function cards(games, now, href, extraClass = "", milestone) {
-  return `<section class="cards ${extraClass}" data-cards="${games.map(g => g.id).join(",")}" data-href="${href}"${milestone ? ` data-milestone="${esc(milestone)}"` : ""} aria-label="${milestone || games.some(g => g.milestones) ? "Countdown" : "Current seasons"}">${
-    games.map(g => S.card(g, now, { headingTag: "h2", href: S.hrefFrom(href), milestone })).join("")}</section>`;
+// `season` pins a season game's card to that season number; otherwise it shows the current season.
+function cards(games, now, href, extraClass = "", milestone, season) {
+  return `<section class="cards ${extraClass}" data-cards="${games.map(g => g.id).join(",")}" data-href="${href}"${milestone ? ` data-milestone="${esc(milestone)}"` : ""}${season != null ? ` data-season="${esc(season)}"` : ""} aria-label="${milestone || season != null || games.some(g => g.milestones) ? "Countdown" : "Current seasons"}">${
+    games.map(g => S.card(g, now, { headingTag: "h2", href: S.hrefFrom(href), milestone, season })).join("")}</section>`;
 }
 
 function seasonTable(g, list, now) {
@@ -116,15 +124,15 @@ function seasonTable(g, list, now) {
   return `<div class="table-wrap"><table class="seasons">
 <thead><tr><th>Season</th><th>Name</th><th>Start</th><th>End</th><th class="num">Length</th></tr></thead>
 <tbody>${list.map(s => {
-    const len = S.lengthDays(s);
+    const len = S.finishedDays(s, now);
     const isCur = s.season === cur.season;
-    const end = s.end ? when(s.end) : isCur ? (() => {
+    const end = s.end ? when(s.end, g) : isCur ? (() => {
       const e = S.endOf({ ...s, typicalDays: cur.typicalDays });
-      return e ? `<em>~${S.fmtDate.format(e.t)}</em>` : "TBA";
+      return e ? `<em>~${S.fmtT(e.t, g)}</em>` : "TBA";
     })() : S.parseT(s.start) <= now ? notPublished(g) : "TBA";
     const lenCell = len != null ? days(len) : isCur && S.parseT(s.start) <= now
-      ? `${days(Math.floor((now - S.parseT(s.start)) / S.DAY) + 1)} so far` : "";
-    return `<tr${isCur ? ' class="current"' : ""}><td><a href="${seasonPath(g, s)}">Season ${s.season}</a></td><td class="name">${esc(s.name || "")}</td><td>${when(s.start)}</td><td>${end}</td><td class="num">${lenCell}</td></tr>`;
+      ? `${days(S.dayNumber(s, now))} so far` : "";
+    return `<tr${isCur ? ' class="current"' : ""}><td><a href="${seasonPath(g, s)}">Season ${s.season}</a></td><td class="name">${esc(s.name || "")}</td><td>${when(s.start, g)}</td><td>${end}</td><td class="num">${lenCell}</td></tr>`;
   }).join("\n")}</tbody></table></div>`;
 }
 
@@ -159,7 +167,7 @@ export function hub(data, g, now) {
   const recent = [...g.seasons].reverse().slice(0, 6);
   const nextN = n + 1;
   const nextText = v.next
-    ? `<p>${esc(seasonLabel(g, v.next))}${v.next.name ? ` (${esc(v.next.name)})` : ""} has been announced and starts on ${when(v.next.start)}.</p>`
+    ? `<p>${esc(seasonLabel(g, v.next))}${v.next.name ? ` (${esc(v.next.name)})` : ""} has been announced and starts on ${when(v.next.start, g)}${inRegion(g)}.</p>`
     : `<p>${esc(g.prefix)} ${nextN} has not been announced yet. We add it as soon as ${esc(g.publisher)} confirms a date.</p>${gapSentence(g)}`;
   return layout({
     data, game: g, path: `/${g.id}`,
@@ -168,7 +176,8 @@ export function hub(data, g, now) {
     description: `${seasonLabel(g, v)}${v.name ? ` (${v.name})` : ""} start date, end date and live countdown, plus every past ${g.game} season.`,
     body: `<header class="page-head">
     <h1>${esc(title)}</h1>
-    <p>${esc(seasonLabel(g, v))}${v.name ? ` (${esc(v.name)})` : ""} started on ${when(v.start)}. ${endPhrase(g, v)}</p>
+    <p>${esc(seasonLabel(g, v))}${v.name ? ` (${esc(v.name)})` : ""} started on ${when(v.start, g)}. ${endPhrase(g, v)}</p>
+    ${regionNote(g)}
   </header>
   ${cards([g], now, "/{id}/season-{n}", "single-card")}
   <section class="block prose"><h2>Next season</h2>${nextText}</section>
@@ -195,15 +204,16 @@ function gapSentence(g) {
 
 // Search snippet with the actual dates, worded for the season's state. Estimates carry "~" here too.
 function seasonDescription(g, s, v, { label, isCur, started, len }) {
-  const full = label + (s.name ? ` (${s.name})` : ""), start = S.fmtDay(s.start);
+  const full = label + (s.name ? ` (${s.name})` : ""), start = S.fmtDay(s.start, g);
+  const where = g.regional ? ` in the ${g.regional}` : "";
   const extra = s.theme ? " Dates, length and what's new." : " Dates and length.";
-  if (!started) return `${full} starts on ${start}. Countdown and start time in your time zone.`;
-  if (len != null) return `${full} ran from ${start} to ${S.fmtDay(s.end)}, lasting ${days(len)}.${extra}`;
+  if (!started) return `${full} starts on ${start}${where}. ${g.regional ? "Live countdown to the start." : "Countdown and start time in your time zone."}`;
+  if (len != null) return `${full} ran from ${start} to ${S.fmtDay(s.end, g)}, lasting ${days(len)}.${extra}`;
   if (!isCur) return `${full} started on ${start}. ${cap(g.publisher)} didn't publish an exact end date.${extra}`;
   const end = S.endOf(v);
   const ends = !end ? "No end date has been announced yet."
-    : end.est ? `No end date announced yet; estimated end ~${S.fmtDate.format(end.t)}.`
-    : `It ends on ${S.fmtDay(v.end)}.`;
+    : end.est ? `No end date announced yet; estimated end ~${S.fmtT(end.t, g)}.`
+    : `It ends on ${S.fmtDay(v.end, g)}.`;
   return `${full} started on ${start}. ${ends} Live countdown${s.theme ? " and what's new" : ""}.`;
 }
 
@@ -213,16 +223,18 @@ export function season(data, g, i, now) {
   const v = S.view(g, now);
   const isCur = s.season === v.season;
   const started = S.parseT(s.start) <= now;
-  const len = S.lengthDays(s);
+  const len = S.finishedDays(s, now);
   const typical = v.typicalDays;
+  // The card (which carries the season's note) is shown for the current season and for one that hasn't started.
+  const showCard = isCur || !started;
   const label = seasonLabel(g, s);
   const named = label + (s.name ? `: ${s.name}` : "");
 
   let lede;
-  if (!started) lede = `${esc(label)} starts on ${when(s.start)}.`;
-  else if (len != null) lede = `${esc(label)} started on ${when(s.start)} and ended on ${when(s.end)}, lasting ${days(len)}.`;
-  else if (!isCur) lede = `${esc(label)} started on ${when(s.start)}. ${cap(esc(g.publisher))} didn't publish an exact end date${next ? `; ${esc(seasonLabel(g, next))} started on ${when(next.start)}` : ""}.`;
-  else lede = `${esc(label)} started on ${when(s.start)}. ${endPhrase(g, v)}`;
+  if (!started) lede = `${esc(label)} starts on ${when(s.start, g)}${inRegion(g)}.`;
+  else if (len != null) lede = `${esc(label)} started on ${when(s.start, g)} and ended on ${when(s.end, g)}, lasting ${days(len)}.`;
+  else if (!isCur) lede = `${esc(label)} started on ${when(s.start, g)}. ${cap(esc(g.publisher))} didn't publish an exact end date${next ? `; ${esc(seasonLabel(g, next))} started on ${when(next.start, g)}` : ""}.`;
+  else lede = `${esc(label)} started on ${when(s.start, g)}. ${endPhrase(g, v)}`;
 
   let compare = "";
   if (len != null && typical) {
@@ -230,16 +242,16 @@ export function season(data, g, i, now) {
     compare = `<p>That is ${d === 0 ? "exactly the" : `${days(Math.abs(d))} ${d > 0 ? "longer than the" : "shorter than the"}`} median length of recent ${esc(g.game)} seasons (${days(typical)}).</p>`;
   }
 
-  const endCell = s.end ? when(s.end) : isCur ? (() => {
+  const endCell = s.end ? when(s.end, g) : isCur ? (() => {
     const e = S.endOf(v);
-    return e ? `<em>~${S.fmtDate.format(e.t)}</em> (estimate)` : "Not announced";
+    return e ? `<em>~${S.fmtT(e.t, g)}</em> (estimate)` : "Not announced";
   })() : started ? notPublished(g) : "Not announced";
   const lenCell = len != null ? days(len)
-    : isCur ? `${days(Math.floor((now - S.parseT(s.start)) / S.DAY) + 1)} so far`
+    : isCur ? `${days(S.dayNumber(s, now))} so far`
     : started ? "Unknown" : "Not started";
 
   const rows = [
-    ["Start", when(s.start)], ["End", endCell], ["Length", lenCell],
+    ["Start", when(s.start, g)], ["End", endCell], ["Length", lenCell],
     s.patch && ["Patch", esc(s.patch)], s.theme && ["Theme", esc(s.theme)],
   ].filter(Boolean);
 
@@ -251,10 +263,11 @@ export function season(data, g, i, now) {
     body: `<header class="page-head">
     <h1>${esc(named)}</h1>
     <p>${lede}</p>
+    ${regionNote(g)}
   </header>
-  ${isCur || !started ? cards([g], now, "/{id}", "single-card") : ""}
+  ${showCard ? cards([g], now, "/{id}", "single-card", undefined, s.season) : ""}
   <section class="block"><h2>Dates</h2><dl class="facts">${rows.map(([k, val]) => `<dt>${k}</dt><dd>${val}</dd>`).join("")}</dl></section>
-  ${compare || s.note ? `<section class="block prose">${compare}${s.note && !isCur ? `<p>${esc(s.note)}</p>` : ""}</section>` : ""}
+  ${compare || s.note && !showCard ? `<section class="block prose">${compare}${s.note && !showCard ? `<p>${esc(s.note)}</p>` : ""}</section>` : ""}
   <nav class="pager" aria-label="Other seasons">
     ${prev ? `<a href="${seasonPath(g, prev)}"><small>← Previous</small>Season ${prev.season}${prev.name ? `: ${esc(prev.name)}` : ""}</a>` : "<span></span>"}
     ${next ? `<a href="${seasonPath(g, next)}" style="text-align:right"><small>Next →</small>Season ${next.season}${next.name ? `: ${esc(next.name)}` : ""}</a>` : `<a href="/${g.id}" style="text-align:right"><small>Next →</small>Current season and countdown</a>`}
@@ -266,7 +279,7 @@ export function season(data, g, i, now) {
 
 export function history(data, g, now) {
   const v = S.view(g, now);
-  const done = g.seasons.filter(s => S.lengthDays(s) != null);
+  const done = g.seasons.filter(s => S.finishedDays(s, now) != null);
   const lens = done.map(S.lengthDays);
   const shortest = done[lens.indexOf(Math.min(...lens))], longest = done[lens.indexOf(Math.max(...lens))];
   const facts = done.length >= 3
@@ -279,7 +292,8 @@ export function history(data, g, now) {
     description: `Start date, end date and length of every ${g.prefix.toLowerCase()} from Season ${g.seasons[0].season} to Season ${v.season}.`,
     body: `<header class="page-head">
     <h1>${esc(g.prefix)} history</h1>
-    <p>${g.seasons.length} seasons since ${when(g.seasons[0].start)}.${facts}</p>
+    <p>${g.seasons.length} seasons since ${when(g.seasons[0].start, g)}.${facts}</p>
+    ${regionNote(g)}
   </header>
   ${done.length >= 3 ? `<section class="block"><h2>Season length</h2>${chart(g, now)}</section>` : ""}
   <section class="block"><h2>All seasons</h2>${seasonTable(g, [...g.seasons].reverse(), now)}</section>
@@ -295,9 +309,9 @@ export function history(data, g, now) {
 // The ongoing season is drawn as an outline ("so far"). The table below is the accessible view.
 function chart(g, now) {
   const v = S.view(g, now);
-  const items = g.seasons.filter(s => S.lengthDays(s) != null || s.season === v.season && S.parseT(s.start) <= now).map(s => {
-    const len = S.lengthDays(s);
-    return { s, len: len != null ? len : Math.floor((now - S.parseT(s.start)) / S.DAY) + 1, live: len == null };
+  const items = g.seasons.filter(s => S.finishedDays(s, now) != null || s.season === v.season && S.parseT(s.start) <= now).map(s => {
+    const len = S.finishedDays(s, now);
+    return { s, len: len != null ? len : S.dayNumber(s, now), live: len == null };
   });
   // R leaves room for the median label to the right of the plot, clear of the columns.
   const W = 760, H = 260, L = 36, R = 64, T = 12, B = 28;

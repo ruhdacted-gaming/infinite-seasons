@@ -7,6 +7,9 @@
 //   prefix       - how the game's seasons are named in titles and search ("D2R Ladder Season")
 //   hubTitle     - <title>/h1 of the game's hub page; {n} is the current season number
 //   typicalDays  - fallback season length if fewer than 3 finished seasons are listed
+//   regional     - set ("Americas") when seasons start and end region by region rather than at one moment
+//                  worldwide. Times are stored for that region. The site then shows the region's (Pacific)
+//                  calendar date to every reader instead of converting it, and labels countdowns with the region.
 //   seasons      - every announced season, oldest first. Never add a season that hasn't been announced.
 // Per season:
 //   end          - official end time, or null if not announced
@@ -30,7 +33,7 @@
 //                  merge.mjs keeps these; research files don't carry them.
 //   sources, confidence, research - as for seasons
 window.SEASON_DATA = {
-  "verified": "2026-11-26",
+  "verified": "2026-11-27",
   "games": [
     {
       "id": "d2r",
@@ -486,6 +489,7 @@ window.SEASON_DATA = {
       "prefix": "Diablo 3 Season",
       "hubTitle": "Diablo 3 Season {n}: When Does It End?",
       "typicalDays": 93,
+      "regional": "Americas",
       "link": "https://news.blizzard.com/en-us/diablo3",
       "seasons": [
         {
@@ -1068,15 +1072,29 @@ window.SEASON_DATA = {
           "season": 40,
           "name": "Light's Calling",
           "start": "2026-10-03T00:00:00Z",
-          "end": null,
+          "end": "2026-12-13",
           "theme": "Returning Angelic Crucibles theme from Season 27: imbue a legendary with one of three random class-specific powers.",
-          "note": "Angelic Crucibles theme. End not announced.",
+          "note": "Angelic Crucibles theme. Ends December 13 per Blizzard (no time given).",
           "sources": [
             "https://news.blizzard.com/en-us/article/24301510",
-            "https://d3guides.de/de/season-40"
+            "https://d3guides.de/de/season-40",
+            "https://news.blizzard.com/en-us/article/24315748/season-41-eternal-conflict"
           ],
           "confidence": "official",
-          "research": "Current season. Start Oct 2 at 5:00 PM PDT per Blizzard's preview. No end date announced. Launch patch not stated by Blizzard; d3guides cites game data version 2.8.0, but that is not confirmed as the launch patch."
+          "research": "Start Oct 2 at 5:00 PM PDT per Blizzard preview. End: Blizzard Season 41 post says \"Season 40 will officially come to an end on December 13\" (2026; no time given, kept date-only). Launch patch not stated by Blizzard; d3guides cites game data version 2.8.0, but that is not confirmed as the launch patch."
+        },
+        {
+          "season": 41,
+          "name": "Eternal Conflict",
+          "start": "2026-12-19T01:00:00Z",
+          "end": null,
+          "theme": "Returning Eternal Conflict theme: killstreaks stack a Pandemonium buff and trigger escalating milestone effects.",
+          "note": "Eternal Conflict theme. Starts 5 PM local time in each region (PST/CET/KST).",
+          "sources": [
+            "https://news.blizzard.com/en-us/article/24315748/season-41-eternal-conflict"
+          ],
+          "confidence": "official",
+          "research": "Start: Blizzard says \"Starting on December 18 at 5 p.m. PST/CET/KST\" (article datePublished metadata 2026-11-28T01:00:00Z; the news feed lastUpdated matches). Americas start 5 PM PST Dec 18 = 2026-12-19T01:00Z; EU/Asia start at 5 PM local. No end date announced. Launch patch not stated. Blizzard post says the theme \"first debuted with Season 27\"; our data has it as the Season 19 theme (also returned in Season 35), so no origin season is stated in the theme."
         }
       ]
     },
