@@ -7,6 +7,9 @@
 //   prefix       - how the game's seasons are named in titles and search ("D2R Ladder Season")
 //   hubTitle     - <title>/h1 of the game's hub page; {n} is the current season number
 //   typicalDays  - fallback season length if fewer than 3 finished seasons are listed
+//   regional     - set ("Americas") when seasons start and end region by region rather than at one moment
+//                  worldwide. Times are stored for that region. The site then shows the region's (Pacific)
+//                  calendar date to every reader instead of converting it, and labels countdowns with the region.
 //   seasons      - every announced season, oldest first. Never add a season that hasn't been announced.
 // Per season:
 //   end          - official end time, or null if not announced
@@ -486,6 +489,7 @@ window.SEASON_DATA = {
       "prefix": "Diablo 3 Season",
       "hubTitle": "Diablo 3 Season {n}: When Does It End?",
       "typicalDays": 93,
+      "regional": "Americas",
       "link": "https://news.blizzard.com/en-us/diablo3",
       "seasons": [
         {

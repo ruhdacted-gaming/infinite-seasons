@@ -7,7 +7,8 @@
     document.querySelectorAll("[data-cards]").forEach(el => {
       const ids = el.dataset.cards.split(","), tpl = el.dataset.href;
       const href = tpl ? S.hrefFrom(tpl) : null, milestone = el.dataset.milestone;
-      el.innerHTML = data.games.filter(g => ids.includes(g.id)).map(g => S.card(g, now, { headingTag: "h2", href, milestone })).join("");
+      const season = el.dataset.season ? Number(el.dataset.season) : undefined;
+      el.innerHTML = data.games.filter(g => ids.includes(g.id)).map(g => S.card(g, now, { headingTag: "h2", href, milestone, season })).join("");
     });
     const checked = document.getElementById("checked");
     if (checked && S.dataAge(data, now) > 30) {

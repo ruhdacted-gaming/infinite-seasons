@@ -57,6 +57,7 @@ main { flex: 1; }
 .page-head h1 { text-wrap: balance; margin: 0 0 .7rem;
   font: 600 clamp(1.6rem, 4vw, 2.2rem)/1.15 Georgia, "Times New Roman", serif; }
 .page-head p { margin: 0; color: #cfc3b2; font-size: 1.05rem; }
+.page-head p.region-note { margin-top: .6rem; color: var(--muted); font-size: .9rem; }
 .page-head em, .prose em, td em, dd em { font-style: normal; color: var(--warn); }
 
 section.block { margin: 0 0 2.2rem; }
