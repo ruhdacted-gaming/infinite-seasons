@@ -10,6 +10,8 @@
       const season = el.dataset.season ? Number(el.dataset.season) : undefined;
       el.innerHTML = data.games.filter(g => ids.includes(g.id)).map(g => S.card(g, now, { headingTag: "h2", href, milestone, season })).join("");
     });
+    // "It ends on <date>" becomes "It ended on <date>" once the official end has passed.
+    document.querySelectorAll("[data-ends]").forEach(el => { el.textContent = S.ended({ end: el.dataset.ends }, now) ? "ended" : "ends"; });
     const checked = document.getElementById("checked");
     if (checked && S.dataAge(data, now) > 30) {
       checked.hidden = false;

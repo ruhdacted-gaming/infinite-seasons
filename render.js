@@ -42,6 +42,14 @@
     return isDateOnly(s.end) ? daysUntil(s.end, now) < 0 : parseT(s.end) <= now;
   }
 
+  // "Day N" of a running season: 24-hour days since the start, counting from 1. With a date-only end
+  // the end time is unknown, so the count stops at the season's length instead of ticking over
+  // partway through the last day.
+  function dayNumber(s, now) {
+    const n = Math.floor((now - parseT(s.start)) / DAY) + 1;
+    return s.end && isDateOnly(s.end) ? Math.min(n, lengthDays(s)) : n;
+  }
+
   // Length of a season whose end has passed, or null.
   const finishedDays = (s, now) => ended(s, now) ? lengthDays(s) : null;
 
@@ -119,10 +127,12 @@
       status = ["live", "Live"];
       big = Math.floor((now - start) / DAY) + "d"; sub = "in, no end date";
     } else if (dateOnlyEnd && !ended(g, now)) {
-      // Official end date without a time: count calendar days, never hours.
+      // Official end date without a time: count calendar days, never hours. The days are Pacific days,
+      // so the last day is named by its date, not "today", which it may not be for the reader.
       status = ["live", "Live"];
       const d = daysUntil(g.end, now);
-      big = d === 0 ? "Today" : d; sub = d === 0 ? "last day, time not announced" : d === 1 ? "day left" : "days left";
+      big = d === 0 ? "Last day" : d;
+      sub = d === 0 ? `${fmtMonthDayUTC.format(parseT(g.end))}${where}, time not announced` : (d === 1 ? "day left" : "days left") + where;
     } else if (now < end.t) {
       status = ["live", "Live"];
       const days = Math.ceil((end.t - now) / DAY);
@@ -135,7 +145,7 @@
       // The end time was never announced, so count calendar days from the announced date.
       status = ["ended", "Ended"];
       const d = -daysUntil(g.end, now);
-      big = d; sub = `${d === 1 ? "day" : "days"} since ${fmtMonthDayUTC.format(parseT(g.end))}`;
+      big = d; sub = `${d === 1 ? "day" : "days"} since ${fmtMonthDayUTC.format(parseT(g.end))}${where}`;
     } else {
       status = ["ended", "Ended"];
       big = span(now - end.t); sub = "since end" + where;
@@ -150,7 +160,7 @@
     const endLabel = !end ? "TBA"
       : end.est ? `<em title="Estimate, not announced">~${fmtT(end.t, g)}</em>`
       : fmtDay(g.end, g);
-    const dayN = now >= start && status[0] !== "ended" ? `Day ${Math.floor((now - start) / DAY) + 1}` : "";
+    const dayN = now >= start && status[0] !== "ended" ? `Day ${dayNumber(g, now)}` : "";
 
     const events = (g.events || []).filter(e => parseT(e.end) > now).map(e => {
       const s = parseT(e.start), en = parseT(e.end);
@@ -299,7 +309,7 @@
   }
 
   window.Seasons = {
-    DAY, fmtDate, fmtDateTime, fmtClock, isDateOnly, parseT, fmtT, fmtDay, lengthDays, ended, finishedDays, median, typicalDays,
+    DAY, fmtDate, fmtDateTime, fmtClock, isDateOnly, parseT, fmtT, fmtDay, lengthDays, dayNumber, ended, finishedDays, median, typicalDays,
     view, endOf, span, esc, hostOf, dataAge, card, renderCards,
     today, daysUntil, milestoneState, nextMilestone, milestoneWhen, hrefFrom,
   };

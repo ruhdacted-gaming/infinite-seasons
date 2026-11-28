@@ -25,20 +25,24 @@ const game = {
 
 test("date-only end: counts calendar days in Pacific time, never hours", () => {
   const S = load("Asia/Seoul");
-  assert.match(text(S.card(game, at("2026-12-12T20:00:00Z"))), /Live .* 1 day left/);
+  assert.match(text(S.card(game, at("2026-12-12T20:00:00Z"))), /Live .* 1 day left \(Americas\)/);
   // 4 AM Pacific on the last day is noon UTC, where a naive countdown would hit zero.
   const lastDay = S.card(game, at("2026-12-13T12:00:00Z"));
-  assert.match(text(lastDay), /Live .* Today last day, time not announced/);
+  assert.match(text(lastDay), /Live .* Last day Dec 13 \(Americas\), time not announced/);
   assert.ok(width(lastDay) < 100, "bar is not full while the last day is running");
-  assert.match(text(S.card(game, at("2026-12-14T07:59:00Z"))), /Live .* Today/);
+  // The last minute of Dec 13 in Pacific time. "Day N" stops at the season's length (72 days).
+  const lastMinute = text(S.card(game, at("2026-12-14T07:59:00Z")));
+  assert.match(lastMinute, /Live .* Last day .* Day 72 Dec 13, 2026/);
+  assert.equal(S.lengthDays(game.seasons[1]), 72);
+  assert.match(text(S.card(game, at("2026-12-12T23:59:00Z"))), /Day 71 /);
 });
 
 test("date-only end: after the day has passed, shows the announced date and a full bar", () => {
   const S = load("Asia/Seoul");
   const after = S.card(game, at("2026-12-14T08:00:00Z"));
-  assert.match(text(after), /Ended .* 1 day since Dec 13/);
+  assert.match(text(after), /Ended .* 1 day since Dec 13 \(Americas\)/);
   assert.equal(width(after), 100);
-  assert.match(text(S.card(game, at("2026-12-16T20:00:00Z"))), /3 days since Dec 13 Oct 2, 2026 Dec 13, 2026/);
+  assert.match(text(S.card(game, at("2026-12-16T20:00:00Z"))), /3 days since Dec 13 \(Americas\) Oct 2, 2026 Dec 13, 2026/);
 });
 
 test("date-only end: progress grows by calendar day", () => {

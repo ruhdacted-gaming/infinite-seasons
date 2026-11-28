@@ -28,7 +28,8 @@ const days = n => `${n} day${n === 1 ? "" : "s"}`;
 function endPhrase(g, v) {
   const end = S.endOf(v);
   if (!end) return "No end date has been announced.";
-  if (!end.est) return `It ${S.ended(v, Date.now()) ? "ended" : "ends"} on ${when(v.end, g)}.`;
+  // live.js flips the verb when the end passes, so the sentence never disagrees with the card between builds.
+  if (!end.est) return `It <span data-ends="${esc(v.end)}">${S.ended(v, Date.now()) ? "ended" : "ends"}</span> on ${when(v.end, g)}.`;
   const date = `<em>~${S.fmtT(end.t, g)}</em>`;
   if (v.endEstimate) return `${cap(g.publisher)} hasn't announced an end date. Our estimate is ${date}: ${esc(v.note || "")}`;
   return `${cap(g.publisher)} hasn't announced an end date. ${estimateBasis(g, v)}, so we estimate it ends around ${date}.`;
@@ -130,7 +131,7 @@ function seasonTable(g, list, now) {
       return e ? `<em>~${S.fmtT(e.t, g)}</em>` : "TBA";
     })() : S.parseT(s.start) <= now ? notPublished(g) : "TBA";
     const lenCell = len != null ? days(len) : isCur && S.parseT(s.start) <= now
-      ? `${days(Math.floor((now - S.parseT(s.start)) / S.DAY) + 1)} so far` : "";
+      ? `${days(S.dayNumber(s, now))} so far` : "";
     return `<tr${isCur ? ' class="current"' : ""}><td><a href="${seasonPath(g, s)}">Season ${s.season}</a></td><td class="name">${esc(s.name || "")}</td><td>${when(s.start, g)}</td><td>${end}</td><td class="num">${lenCell}</td></tr>`;
   }).join("\n")}</tbody></table></div>`;
 }
@@ -246,7 +247,7 @@ export function season(data, g, i, now) {
     return e ? `<em>~${S.fmtT(e.t, g)}</em> (estimate)` : "Not announced";
   })() : started ? notPublished(g) : "Not announced";
   const lenCell = len != null ? days(len)
-    : isCur ? `${days(Math.floor((now - S.parseT(s.start)) / S.DAY) + 1)} so far`
+    : isCur ? `${days(S.dayNumber(s, now))} so far`
     : started ? "Unknown" : "Not started";
 
   const rows = [
@@ -310,7 +311,7 @@ function chart(g, now) {
   const v = S.view(g, now);
   const items = g.seasons.filter(s => S.finishedDays(s, now) != null || s.season === v.season && S.parseT(s.start) <= now).map(s => {
     const len = S.finishedDays(s, now);
-    return { s, len: len != null ? len : Math.floor((now - S.parseT(s.start)) / S.DAY) + 1, live: len == null };
+    return { s, len: len != null ? len : S.dayNumber(s, now), live: len == null };
   });
   // R leaves room for the median label to the right of the plot, clear of the columns.
   const W = 760, H = 260, L = 36, R = 64, T = 12, B = 28;
