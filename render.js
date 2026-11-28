@@ -186,7 +186,7 @@
           <span class="name">${name}</span>
           <span class="num">${esc(g.game)} · Season ${esc(g.season)}</span>
         </${h}>
-        <div class="count"><b${end && end.est && now < end.t ? ' class="est" title="Estimate, not announced"' : ""}>${big}</b><span>${sub}</span></div>
+        <div class="count"><b${end && end.est && now >= start && now < end.t ? ' class="est" title="Estimate, not announced"' : ""}>${big}</b><span>${sub}</span></div>
       </div>
       <div class="bar ${end && end.est ? "est" : ""}"><i style="width:${pct.toFixed(1)}%"></i></div>
       <div class="dates">

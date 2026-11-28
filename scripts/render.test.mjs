@@ -69,6 +69,12 @@ test("a season's own page before it starts: the card counts down to that season"
   const pinned = text(S.card(game, now, { season: 3 }));
   assert.match(pinned, /Upcoming Three Game · Season 3 18d 0h until start \(Americas\)/);
   assert.match(text(S.card(game, now)), /Two Game · Season 2/);
+  // The start is official, so the countdown isn't styled as an estimate; the estimated end still is.
+  const html = S.card(game, now, { season: 3 });
+  assert.doesNotMatch(html, /<b class="est"/);
+  assert.match(html, /<em title="Estimate, not announced">~/);
+  // A running season with an estimated end keeps the estimate styling on its countdown.
+  assert.match(S.card(game, at("2026-12-20T00:00:00Z")), /<b class="est" title="Estimate, not announced">~/);
   // Once it has started, the pinned card and the current card are the same.
   const later = at("2026-12-20T00:00:00Z");
   assert.equal(S.card(game, later, { season: 3 }), S.card(game, later));
