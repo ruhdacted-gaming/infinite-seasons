@@ -33,7 +33,7 @@
 //                  merge.mjs keeps these; research files don't carry them.
 //   sources, confidence, research - as for seasons
 window.SEASON_DATA = {
-  "verified": "2026-11-27",
+  "verified": "2026-11-28",
   "games": [
     {
       "id": "d2r",
