@@ -13,6 +13,7 @@ Tracks seasons for games that run them: current season, start date, end date (of
   - `<game>.json` holds raw findings with sources and notes.
   - `merge.mjs` merges a game's JSON into `seasons.js`.
 - `render.js` and `cards.css`: the card and countdown rendering and the card styles, shared by the widget and the site. Estimate handling (`~`, orange end date, dashed bar) lives here.
+- The home page's "Coming up across all games" calendar is `calendar()`/`calEvents()` in `render.js`: an agenda of the current and next seasons' starts and ends plus dated milestones for the next six months, grouped by month and day. It's pre-rendered by `site/pages.mjs` and re-rendered by `live.js` so days follow the reader's zone. It derives everything from the existing data; window-only milestones are listed under "No date yet", never as a day.
 - `widget.html`: the desktop widget page. It loads `seasons.js` and `render.js` with `<script>` tags, not fetch, so it works from `file://`.
 - `site/pages.mjs`: the page templates. Every sentence that states a date is generated from the data. `site/site.css` holds the page styles. `site/live.js` keeps countdowns live and shows dates in the reader's time zone.
 - `Diablo Seasons.cmd`: opens the widget as an Edge `--app` window with its own profile dir, so the window size is respected.

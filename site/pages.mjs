@@ -155,7 +155,12 @@ export function home(data, now) {
     <p>Live countdowns for the Diablo II: Resurrected ladder, Project Diablo&nbsp;2, Diablo&nbsp;III and Diablo&nbsp;IV, plus the <a href="/wow-forever">World of Warcraft: Forever roadmap</a>. Estimates are marked <em>~</em> in orange; every other date is confirmed.</p>
     <p class="meta">Data checked ${S.fmtDay(data.verified)}</p>
   </section>
-  ${cards(data.games, now, "/{id}")}`,
+  ${cards(data.games, now, "/{id}")}
+  <section class="block calendar" aria-labelledby="calendar">
+    <h2 id="calendar">Coming up across all games</h2>
+    <p class="cal-lede">Every season start and end and every roadmap date for the next six months. Estimates are marked <em>~</em> in orange.</p>
+    <div data-calendar>${S.calendar(data, now)}</div>
+  </section>`,
   });
 }
 

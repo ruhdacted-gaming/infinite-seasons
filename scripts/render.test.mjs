@@ -94,3 +94,41 @@ test("typical length: a missing `now` means now, and a future official end isn't
   assert.equal(S.typicalDays(g), S.typicalDays(g, Date.now()));
   assert.equal(S.typicalDays(g, at("2020-08-01T00:00:00Z")), 50);
 });
+test("calendar: confirmed and estimated dates, regional days, and roadmap windows never become dates", () => {
+  const roadmap = { id: "r", game: "Roadmap", tag: "R", publisher: "Dev", accent: "#0ff", milestones: [
+    { id: "raids", title: "Raids", start: "2026-12-09", page: true },
+    { id: "later", title: "Later", start: null, window: { label: "Winter 2026–27", from: "2026-12-01", to: "2027-02-28" }, page: true },
+  ] };
+  const est = { id: "e", game: "Est", tag: "E", publisher: "Dev", accent: "#f0f", typicalDays: 60, seasons: [
+    { season: 7, start: "2026-11-01T17:00:00Z", end: null, endEstimate: "2026-12-05T17:00:00Z" },
+    { season: 8, start: "2026-12-05T17:00:00Z", end: null },
+  ] };
+  const data = { games: [game, roadmap, est] };
+  const now = at("2026-12-01T20:00:00Z");
+  for (const tz of ["Asia/Seoul", "America/Los_Angeles"]) {
+    const S = load(tz);
+    const { events, undated } = S.calEvents(data, now);
+    const find = (id, label) => events.find(e => e.g.id === id && e.label === label);
+    // Date-only end and regional start: the announced calendar day in every zone.
+    assert.equal(find("g", "Season 2 ends").key, "2026-12-13", tz);
+    assert.equal(find("g", "Season 3 starts").key, "2026-12-18", tz);
+    assert.equal(find("g", "Season 2 ends").est, false);
+    // Season 3's end is start + typical length: an estimate.
+    assert.equal(find("g", "Season 3 ends").est, true);
+    assert.equal(find("r", "Raids").key, "2026-12-09");
+    assert.equal(find("r", "Raids").href, "/r/raids");
+    // An estimated end on the day the next season starts is folded into the start row.
+    assert.equal(find("e", "Season 7 ends"), undefined);
+    assert.ok(find("e", "Season 8 starts"));
+    // A window is listed as undated, with its own wording.
+    assert.deepEqual(undated.map(u => u.window), ["Winter 2026–27"]);
+    assert.ok(!events.some(e => e.label === "Later"));
+    // Seasons already started are not listed; everything is within range and sorted.
+    assert.ok(!find("g", "Season 2 starts"));
+    assert.deepEqual(events.map(e => e.key), [...events.map(e => e.key)].sort());
+    const html = S.calendar(data, now);
+    assert.match(html, /<li class="cal-day est">[\s\S]*?<b>~\d+<\/b>[\s\S]*?\(estimate\)/);
+    assert.match(html, /<em title="Estimate: no date announced, only a roadmap window">~Winter 2026–27<\/em>/);
+    assert.doesNotMatch(html, /datetime="2026-12-01"[^>]*>[\s\S]{0,80}Later/);
+  }
+});
