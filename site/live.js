@@ -11,7 +11,11 @@
       el.innerHTML = data.games.filter(g => ids.includes(g.id)).map(g => S.card(g, now, { headingTag: "h2", href, milestone, season })).join("");
     });
     // The home page calendar, so "Today" and the day each event falls on follow the reader's zone.
-    document.querySelectorAll("[data-calendar]").forEach(el => { el.innerHTML = S.calendar(data, now); });
+    // Only replaced when it changes, so a focused link isn't destroyed every 30 seconds.
+    document.querySelectorAll("[data-calendar]").forEach(el => {
+      const html = S.calendar(data, now);
+      if (el.calendarHtml !== html) { el.innerHTML = html; el.calendarHtml = html; }
+    });
     // "It ends on <date>" becomes "It ended on <date>" once the official end has passed.
     document.querySelectorAll("[data-ends]").forEach(el => { el.textContent = S.ended({ end: el.dataset.ends }, now) ? "ended" : "ends"; });
     const checked = document.getElementById("checked");

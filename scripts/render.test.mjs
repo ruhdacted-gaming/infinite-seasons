@@ -132,3 +132,28 @@ test("calendar: confirmed and estimated dates, regional days, and roadmap window
     assert.doesNotMatch(html, /datetime="2026-12-01"[^>]*>[\s\S]{0,80}Later/);
   }
 });
+
+test("calendar: official ends before a same-day start are kept; ranges get an end row; mixed day counts aren't grouped", () => {
+  const S = load("Asia/Tokyo");
+  const g = { id: "x", game: "X", tag: "X", publisher: "Dev", accent: "#fff", typicalDays: 60, seasons: [
+    { season: 1, start: "2026-11-01T00:00:00Z", end: "2026-12-09T00:00:00Z" },
+    { season: 2, start: "2026-12-09T08:00:00Z", end: null },
+  ] };
+  const r = { id: "r", game: "R", tag: "R", publisher: "Dev", accent: "#0ff", milestones: [
+    { id: "beta", title: "Beta", start: "2026-12-01", end: "2026-12-12" },
+    { id: "raids", title: "Raids", start: "2026-12-09", page: true },
+  ] };
+  // 16:30 UTC Dec 8: already Dec 9 in Tokyo, still Dec 8 in Pacific.
+  const now = at("2026-12-08T16:30:00Z");
+  const { events } = S.calEvents({ games: [g, r] }, now);
+  const labels = events.map(e => `${e.key} ${e.label} ${e.rel}`);
+  assert.ok(labels.includes("2026-12-09 Season 1 ends 0"), labels.join("|"));
+  assert.ok(labels.includes("2026-12-09 Season 2 starts 0"));
+  assert.ok(labels.includes("2026-12-09 Raids 1"));
+  assert.ok(labels.includes("2026-12-12 Beta ends 4"));
+  const html = text(S.calendar({ games: [g, r] }, now));
+  assert.match(html, /Season 2 starts Today .* Raids Tomorrow/);
+  // An official end at the same moment the next season starts is folded into the start.
+  const same = { ...g, seasons: [g.seasons[0], { ...g.seasons[1], start: "2026-12-09T00:00:00Z" }] };
+  assert.ok(!S.calEvents({ games: [same] }, now).events.some(e => e.label === "Season 1 ends"));
+});

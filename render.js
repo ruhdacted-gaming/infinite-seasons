@@ -116,7 +116,7 @@
     const start = parseT(g.start);
     const end = endOf(g);
     // A countdown to an exact time is only right for the region whose times are stored.
-    const where = g.regional ? ` (${g.regional})` : "";
+    const where = g.regional ? ` (${esc(g.regional)})` : "";
     const dateOnlyEnd = end && !end.est && isDateOnly(g.end);
     let status, big, sub;
 
@@ -338,7 +338,9 @@
       if (g.milestones) {
         for (const m of g.milestones) {
           const href = `/${g.id}${m.page ? `/${m.id}` : ""}`;
-          if (m.start) add(g, m.start, parseT(m.start), false, m.title, m.end ? `until ${fmtDay(m.end)}` : "", href);
+          // A date range (a beta) gets a row for its start and one for its end.
+          if (m.start) add(g, m.start, parseT(m.start), false, m.end ? `${m.title} starts` : m.title, "", href);
+          if (m.start && m.end) add(g, m.end, parseT(m.end), false, `${m.title} ends`, "", href);
           else if (m.window) {
             const state = milestoneState(m, now);
             undated.push({ g, label: m.title, window: m.window.label, late: state === "late", href });
@@ -349,16 +351,22 @@
       const cur = view(g, now);
       const list = g.seasons;
       const i = list.findIndex(s => s.season === cur.season);
-      for (const s of list.slice(i, i + 2)) {
+      // Only the current and next season: the browser's slim data has no more, so build and browser agree.
+      const known = list.slice(i, i + 2);
+      known.forEach((s, j) => {
         const v = view(g, now, s.season), href = `/${g.id}/season-${s.season}`;
-        const next = list[list.indexOf(s) + 1];
+        const next = known[j + 1];
         add(g, s.start, parseT(s.start), false, `Season ${s.season} starts`, s.name || "", href);
         const end = endOf(v);
-        // When the next season starts the same day, its start row says it all.
-        const endS = end && !end.est ? v.end : null;
-        if (end && !(next && calDay(next.start, parseT(next.start), g).key <= calDay(endS, end.t, g).key))
-          add(g, endS, end.t, end.est, `Season ${s.season} ends`, s.name || "", href);
-      }
+        // The day string: the official end, or a date-only endEstimate, so its calendar day isn't shifted by zone.
+        const endS = !end ? null : !end.est ? v.end : !v.end && v.endEstimate && isDateOnly(v.endEstimate) ? v.endEstimate : null;
+        // Leave out an end the next season's start already implies: an official end at the very moment the next
+        // season starts, or an estimated end on or after the day the next season is announced to start.
+        const nextT = next && parseT(next.start);
+        const implied = next && (end && !end.est ? !isDateOnly(v.end) && end.t === nextT
+          : end && calDay(next.start, nextT, g).key <= calDay(endS, end.t, g).key);
+        if (end && !implied) add(g, endS, end.t, end.est, `Season ${s.season} ends`, s.name || "", href);
+      });
     }
     out.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.est - b.est || a.t - b.t);
     return { events: out, undated };
@@ -372,7 +380,8 @@
       let m = months[months.length - 1];
       if (!m || m.key !== mk) months.push(m = { key: mk, days: [] });
       let d = m.days[m.days.length - 1];
-      if (!d || d.key !== e.key || d.est !== e.est) m.days.push(d = { key: e.key, est: e.est, rel: e.rel, events: [] });
+      // Same day, same certainty and same "in N days" (date-only events count Pacific days, others the reader's).
+      if (!d || d.key !== e.key || d.est !== e.est || d.rel !== e.rel) m.days.push(d = { key: e.key, est: e.est, rel: e.rel, events: [] });
       d.events.push(e);
     }
     const relText = (rel, est) => rel === 0 ? (est ? "~Today" : "Today") : rel === 1 ? (est ? "~Tomorrow" : "Tomorrow") : `in ${est ? "~" : ""}${rel} days`;

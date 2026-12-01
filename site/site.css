@@ -138,7 +138,7 @@ ul.contents li { margin-bottom: .3rem; }
 .cal-date .cal-dow { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .cal-date b { font: 700 1.35rem/1.1 "Segoe UI", system-ui, sans-serif; color: var(--text); }
 .cal-day.est .cal-date b, .cal-day.est .cal-dow { color: var(--warn); }
-.cal-day.today .cal-date b { color: var(--gold); }
+.cal-day.today:not(.est) .cal-date b { color: var(--gold); }
 .cal-rel { color: var(--muted); font-size: .82rem; white-space: nowrap; padding-top: .2rem; font-variant-numeric: tabular-nums; }
 .cal-day.today .cal-rel { color: var(--gold); font-weight: 700; }
 .cal-day.est .cal-rel { color: var(--warn); }
