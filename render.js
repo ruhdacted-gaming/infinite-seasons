@@ -116,7 +116,7 @@
     const start = parseT(g.start);
     const end = endOf(g);
     // A countdown to an exact time is only right for the region whose times are stored.
-    const where = g.regional ? ` (${g.regional})` : "";
+    const where = g.regional ? ` (${esc(g.regional)})` : "";
     const dateOnlyEnd = end && !end.est && isDateOnly(g.end);
     let status, big, sub;
 
@@ -304,6 +304,122 @@
     </article>`;
   }
 
+  // ---------- cross-game calendar (agenda list on the home page) ----------
+  // Every season start and end and every dated roadmap item from today through the next CAL_DAYS days,
+  // grouped by month and day. Only data the cards already use: a game's current and next season and its
+  // milestones, so it works from the slim browser data too. Estimates keep "~" and orange and are never
+  // grouped with confirmed dates on the same day. Roadmap items with only a window are listed under
+  // "No date yet" with the window's own wording, never as a day.
+  const CAL_DAYS = 183;
+  const ymdIn = tz => new Intl.DateTimeFormat("en-US", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: tz });
+  const ymdTZ = ymdIn(TZ);
+  const fmtWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+  const fmtMonth = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const fmtMonthShort = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+  const toYmd = (f, t) => { const p = Object.fromEntries(f.formatToParts(t).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}`; };
+
+  // The calendar day an event falls on, as "YYYY-MM-DD", following the same rules as the dates on the cards:
+  // a date-only string is that day; a regional game's time is its Pacific day; any other time is the
+  // day in the display zone (the reader's zone in a browser). `pacific` says which "today" to count from.
+  function calDay(s, t, g) {
+    if (s && isDateOnly(s)) return { key: s, pacific: true };
+    if (g && g.regional) return { key: today(t), pacific: true };
+    return { key: toYmd(ymdTZ, t), pacific: false };
+  }
+
+  function calEvents(data, now) {
+    const out = [], undated = [];
+    const add = (g, s, t, est, label, sub, href) => {
+      const { key, pacific } = calDay(s, t, g);
+      const rel = Math.round((parseT(key) - parseT(pacific ? today(now) : toYmd(ymdTZ, now))) / DAY);
+      if (rel >= 0 && rel <= CAL_DAYS) out.push({ g, key, rel, est, label, sub, href, t });
+    };
+    for (const g of data.games || []) {
+      if (g.milestones) {
+        for (const m of g.milestones) {
+          const href = `/${g.id}${m.page ? `/${m.id}` : ""}`;
+          // A date range (a beta) gets a row for its start and one for its end.
+          if (m.start) add(g, m.start, parseT(m.start), false, m.end ? `${m.title} starts` : m.title, "", href);
+          if (m.start && m.end) add(g, m.end, parseT(m.end), false, `${m.title} ends`, "", href);
+          else if (m.window) {
+            const state = milestoneState(m, now);
+            undated.push({ g, label: m.title, window: m.window.label, late: state === "late", href });
+          }
+        }
+        continue;
+      }
+      const cur = view(g, now);
+      const list = g.seasons;
+      const i = list.findIndex(s => s.season === cur.season);
+      // Only the current and next season: the browser's slim data has no more, so build and browser agree.
+      const known = list.slice(i, i + 2);
+      known.forEach((s, j) => {
+        const v = view(g, now, s.season), href = `/${g.id}/season-${s.season}`;
+        const next = known[j + 1];
+        add(g, s.start, parseT(s.start), false, `Season ${s.season} starts`, s.name || "", href);
+        const end = endOf(v);
+        // The day string: the official end, or a date-only endEstimate, so its calendar day isn't shifted by zone.
+        const endS = !end ? null : !end.est ? v.end : !v.end && v.endEstimate && isDateOnly(v.endEstimate) ? v.endEstimate : null;
+        // Leave out an end the next season's start already implies: an official end at the very moment the next
+        // season starts, or an estimated end on or after the day the next season is announced to start.
+        const nextT = next && parseT(next.start);
+        const implied = next && (end && !end.est ? !isDateOnly(v.end) && end.t === nextT
+          : end && calDay(next.start, nextT, g).key <= calDay(endS, end.t, g).key);
+        if (end && !implied) add(g, endS, end.t, end.est, `Season ${s.season} ends`, s.name || "", href);
+      });
+    }
+    out.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.est - b.est || a.t - b.t);
+    return { events: out, undated };
+  }
+
+  function calendar(data, now) {
+    const { events, undated } = calEvents(data, now);
+    const months = [];
+    for (const e of events) {
+      const mk = e.key.slice(0, 7);
+      let m = months[months.length - 1];
+      if (!m || m.key !== mk) months.push(m = { key: mk, days: [] });
+      let d = m.days[m.days.length - 1];
+      // Same day, same certainty and same "in N days" (date-only events count Pacific days, others the reader's).
+      if (!d || d.key !== e.key || d.est !== e.est || d.rel !== e.rel) m.days.push(d = { key: e.key, est: e.est, rel: e.rel, events: [] });
+      d.events.push(e);
+    }
+    const relText = (rel, est) => rel === 0 ? (est ? "~Today" : "Today") : rel === 1 ? (est ? "~Tomorrow" : "Tomorrow") : `in ${est ? "~" : ""}${rel} days`;
+    // Second line: the season's name, and for a regional game which region's dates these are.
+    const subOf = e => [e.sub, e.g.regional && `${e.g.regional} dates`].filter(Boolean).map(esc).join(" · ");
+    const row = e => `
+          <li class="cal-event${e.est ? " est" : ""}" style="--accent:${esc(e.g.accent)}">
+            <a href="${esc(e.href)}"><span class="cal-tag">${esc(e.g.tag)}</span> <span class="cal-what">${esc(e.label)}${e.est ? `<span class="cal-est"> (estimate)</span>` : ""}</span></a>
+            ${subOf(e) ? `<small>${subOf(e)}</small>` : ""}
+          </li>`;
+    const day = d => {
+      const t = parseT(d.key);
+      const date = d.est
+        ? `<span class="cal-dow">${fmtMonthShort.format(t)}</span><b>~${new Date(t).getUTCDate()}</b>`
+        : `<span class="cal-dow">${fmtWeekday.format(t)}</span><b>${new Date(t).getUTCDate()}</b>`;
+      return `
+      <li class="cal-day${d.est ? " est" : ""}${d.rel === 0 ? " today" : ""}">
+        <time class="cal-date" datetime="${d.key}"${d.est ? ' title="Estimate, not announced"' : ""}>${date}</time>
+        <ul class="cal-events">${d.events.map(row).join("")}
+        </ul>
+        <span class="cal-rel">${relText(d.rel, d.est)}</span>
+      </li>`;
+    };
+    const dated = months.map(m => `
+    <h3 class="cal-month">${fmtMonth.format(parseT(m.key + "-01"))}</h3>
+    <ol class="cal-days">${m.days.map(day).join("")}
+    </ol>`).join("");
+    const tba = undated.length ? `
+    <h3 class="cal-month">No date yet</h3>
+    <ul class="cal-tba">${undated.map(u => `
+      <li class="cal-event est" style="--accent:${esc(u.g.accent)}">
+        <a href="${esc(u.href)}"><span class="cal-tag">${esc(u.g.tag)}</span> <span class="cal-what">${esc(u.label)}</span></a>
+        <small><em title="Estimate: no date announced, only a roadmap window">~${esc(u.window)}</em>${u.late ? ", window has passed" : ""}</small>
+      </li>`).join("")}
+    </ul>` : "";
+    return dated || tba ? dated + tba : `<p class="cal-empty">No dates announced or estimated for the next six months.</p>`;
+  }
+
   function renderCards(el, data, now, opts) {
     el.innerHTML = (data.games || []).map(g => card(g, now, opts)).join("");
   }
@@ -311,6 +427,6 @@
   window.Seasons = {
     DAY, fmtDate, fmtDateTime, fmtClock, isDateOnly, parseT, fmtT, fmtDay, lengthDays, dayNumber, ended, finishedDays, median, typicalDays,
     view, endOf, span, esc, hostOf, dataAge, card, renderCards,
-    today, daysUntil, milestoneState, nextMilestone, milestoneWhen, hrefFrom,
+    today, daysUntil, milestoneState, nextMilestone, milestoneWhen, hrefFrom, calEvents, calendar,
   };
 })();
