@@ -33,7 +33,7 @@
 //                  merge.mjs keeps these; research files don't carry them.
 //   sources, confidence, research - as for seasons
 window.SEASON_DATA = {
-  "verified": "2026-12-02",
+  "verified": "2026-12-03",
   "games": [
     {
       "id": "d2r",
@@ -1422,7 +1422,7 @@ window.SEASON_DATA = {
         {
           "id": "raids",
           "title": "Raids unlock",
-          "start": "2026-12-09",
+          "start": "2026-12-09T23:00:00Z",
           "contents": [
             "Barrow Deeps: 10 players, 8 bosses",
             "Hyjal Summit: 20 players, 13 bosses",
@@ -1432,12 +1432,13 @@ window.SEASON_DATA = {
           "pageTitle": "WoW Forever Raid Release Date: When Do Raids Unlock?",
           "summary": "Barrow Deeps, Hyjal Summit and Onyxia's Lair are the first raids in World of Warcraft: Forever. All three open on the same day for level 60 characters, and Blizzard plans for every raid to reset weekly.",
           "sources": [
+            "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9",
             "https://news.blizzard.com/en-us/article/24303009/world-of-warcraft-forever-raid-overviewlocations-raid-sizes-and-attunement",
             "https://news.blizzard.com/en-us/article/24315820/world-of-warcraft-forever-now-live",
             "https://news.blizzard.com/en-us/article/24303862/world-of-warcraft-forever-whats-next-panel-recap"
           ],
           "confidence": "official",
-          "research": "Blizzard repeats \"December 9\" in the roadmap image, the What's Next recap, the Raid Overview (2026-10-20) and the Now Live post (2026-11-04). No unlock time has been published, so the date is kept date-only. Raids reset weekly per the Raid Overview; reset day/time not stated. Secondary sources (Icy Veins, Warcraft Tavern, Method) agree on Dec 9 and also give no time."
+          "research": "Blizzard (Raids Go Live post, 2026-12-03): \"On December 9 at 3:00 pm PST globally\" = 2026-12-09T23:00:00Z, one global time for all regions. December 9 was already in the roadmap image, the What's Next recap, the Raid Overview (2026-10-20) and the Now Live post (2026-11-04), none of which gave a time. Weekly raid reset per the same post (\"currently planned\"): NA/LatAm Tuesdays 7:00 am PST, Europe Wednesdays 5:00 am CET, Korea Thursdays 8:00 am KST, Taiwan Thursdays 7:00 am CST. Onyxia's Lair needs the Drakefire Amulet (faction attunement questline); no attunement is mentioned for Barrow Deeps or Hyjal Summit."
         },
         {
           "id": "hardcore",
