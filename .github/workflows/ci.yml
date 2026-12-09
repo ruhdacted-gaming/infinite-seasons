@@ -1,0 +1,33 @@
+# Checks pull requests: unit tests, data check and site build. No deploy; deploy.yml
+# handles pushes to main.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - id: install
+        run: npm ci
+      # Both steps run even if the other fails, so one run reports everything.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      # Runs scripts/check.mjs, then build.mjs.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
