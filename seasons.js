@@ -33,7 +33,7 @@
 //                  merge.mjs keeps these; research files don't carry them.
 //   sources, confidence, research - as for seasons
 window.SEASON_DATA = {
-  "verified": "2026-12-08",
+  "verified": "2026-12-10",
   "games": [
     {
       "id": "d2r",
@@ -1432,7 +1432,7 @@ window.SEASON_DATA = {
           "pageTitle": "WoW Forever Raid Release Date: When Do Raids Unlock?",
           "summary": "Barrow Deeps, Hyjal Summit and Onyxia's Lair are the first raids in World of Warcraft: Forever. All three open on the same day for level 60 characters, and Blizzard plans for every raid to reset weekly.",
           "sources": [
-            "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9",
+            "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-now-live",
             "https://news.blizzard.com/en-us/article/24303009/world-of-warcraft-forever-raid-overviewlocations-raid-sizes-and-attunement",
             "https://news.blizzard.com/en-us/article/24315820/world-of-warcraft-forever-now-live",
             "https://news.blizzard.com/en-us/article/24303862/world-of-warcraft-forever-whats-next-panel-recap"
