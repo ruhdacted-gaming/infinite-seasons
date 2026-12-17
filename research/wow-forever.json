@@ -1,6 +1,6 @@
 {
   "game": "wow-forever",
-  "checked": "2026-12-10",
+  "checked": "2026-12-16",
   "milestones": [
     {
       "id": "beta",
@@ -73,23 +73,23 @@
     {
       "id": "hardcore",
       "title": "Hardcore launch",
-      "start": null,
+      "start": "2027-02-04T23:00:00Z",
       "end": null,
-      "window": {
-        "label": "Winter 2026–27",
-        "from": "2026-12-01",
-        "to": "2027-02-28"
-      },
+      "window": null,
       "contents": [
-        "Hardcore ruleset: a separate ecosystem where death is permanent; dead characters can transfer to another ruleset"
+        "Hardcore ruleset: a separate ecosystem where death is permanent; dead characters can transfer to another ruleset",
+        "Optional Self-Found mode (no mail, Auction House or trading)",
+        "Battlegrounds disabled; Mak'gora duels to the death",
+        "Included with an active World of Warcraft subscription"
       ],
       "sources": [
+        "https://news.blizzard.com/en-us/article/24319210/the-world-of-warcraft-forever-hardcore-ruleset-goes-live-february-4",
         "https://news.blizzard.com/en-us/article/24303862/world-of-warcraft-forever-whats-next-panel-recap",
         "https://news.blizzard.com/en-us/article/24315820/world-of-warcraft-forever-now-live",
         "https://news.blizzard.com/en-us/article/24302070/choose-your-ruleset-in-world-of-warcraft-forever"
       ],
       "confidence": "official",
-      "notes": "No date. The roadmap image places \"FOREVER HARDCORE LAUNCH\" in the WINTER column, after the Dec 9 raid unlock. The Now Live post (2026-11-04) says Hardcore \"will become available sometime after launch\"; the Oct 29 post says \"Additional details and timing will be shared later.\" The window bounds (Dec 1 to Feb 28) are our reading of Northern Hemisphere meteorological winter; the roadmap puts Dec 9 in winter, which fits. Some secondary sites write \"Winter 2026\"; Blizzard's image only says Winter. Bounds are an estimate, used only for ordering and re-check timing."
+      "notes": "Blizzard (Hardcore Ruleset Goes Live post, published 2026-12-16 per Blizzard news feed): \"Your next challenge begins at 3:00 pm PST on February 4!\" The post is from December 2026, so February 4 is 2027; 3:00 pm PST = 2027-02-04T23:00:00Z. Only one time is given (no per-region times), the same 3:00 pm PST used for the global launch and raid unlock. Feb 4 falls inside the Winter column of the roadmap image, where Hardcore was placed. The post also says Hardcore can be tried on the Public Test Realm (no PTR dates given); no separate date is given for Hardcore character transfers."
     },
     {
       "id": "spring-update",
