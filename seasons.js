@@ -1466,7 +1466,7 @@ window.SEASON_DATA = {
             "https://news.blizzard.com/en-us/article/24302070/choose-your-ruleset-in-world-of-warcraft-forever"
           ],
           "confidence": "official",
-          "research": "Blizzard (Hardcore Ruleset Goes Live post, published 2026-12-16 per Blizzard news feed): \"Your next challenge begins at 3:00 pm PST on February 4!\" The post is from December 2026, so February 4 is 2027; 3:00 pm PST = 2027-02-04T23:00:00Z. Only one time is given (no per-region times), the same 3:00 pm PST used for the global launch and raid unlock. Feb 4 falls inside the Winter column of the roadmap image, where Hardcore was placed. The post also says Hardcore can be tried on the Public Test Realm (no PTR dates given); no separate date is given for Hardcore character transfers."
+          "research": "Blizzard (Hardcore Ruleset Goes Live post, published 2026-12-16 per Blizzard news feed): \"Your next challenge begins at 3:00 pm PST on February 4!\" The post is from December 2026, so February 4 is 2027; 3:00 pm PST = 2027-02-04T23:00:00Z. Only one time is given (no per-region times), the same 3:00 pm PST used for the global launch and raid unlock. Feb 4 falls inside the Winter column of the roadmap image, where Hardcore was placed. The post also says Hardcore can be tried on the Public Test Realm (no PTR dates given); no separate date is given for Hardcore character transfers. Localized versions of the same post disagree by one minute: en-us, en-gb and ko-kr give the 3:00 pm PST instant (23:00 UTC), while de-de, fr-fr and es-es say February 5 at 00:01 CET (23:01 UTC). We keep 23:00 UTC from the en-us post."
         },
         {
           "id": "spring-update",
