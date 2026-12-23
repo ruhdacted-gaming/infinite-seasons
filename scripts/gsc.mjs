@@ -21,7 +21,7 @@ if (!COMMANDS.includes(cmd)) { console.error(`Unknown command "${cmd}". See the 
 
 let key;
 try { key = JSON.parse(readFileSync(KEY_FILE, "utf8")); }
-catch { console.error(`No service-account key at ${KEY_FILE}. See "Search Console" in CLAUDE.md.`); process.exit(1); }
+catch { console.error(`No service-account key at ${KEY_FILE}. See "Search Console" in AGENTS.md.`); process.exit(1); }
 
 // Service-account OAuth: a signed JWT exchanged for an access token.
 const b64 = x => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
